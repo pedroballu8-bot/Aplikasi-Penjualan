@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toko Kopi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="logo" id="goHome" aria-label="Beranda">🛍️ <span id="namaToko">Toko Kopi</span></button>
+    <input id="q" type="search" placeholder="Cari produk di toko" aria-label="Cari produk">
+    <button class="icon" id="goCart" aria-label="Keranjang">🛒<span class="cnt" id="cnt0" hidden></span></button>
+  </div>
+</header>
+
+<main>
+  <section id="vHome">
+    <div class="banner"><div><b>Kopi segar, langsung ke rumahmu</b><span>Gratis ongkir untuk belanja mulai Rp150.000</span></div></div>
+    <div class="home-heading"><div><h2>Temukan produk pilihan</h2><p class="muted">Pilih produk favoritmu dan belanja dengan mudah.</p></div><button class="primary" id="homeTambah" hidden>＋ Tambah produk</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="rowbar"><span class="muted" id="hasil"></span>
+      <select id="urut" aria-label="Urutkan"><option value="baru">Terbaru</option><option value="laris">Terlaris</option><option value="murah">Harga terendah</option><option value="mahal">Harga tertinggi</option></select></div>
+    <div class="pgrid" id="pgrid"></div>
+  </section>
+
+  <section id="vKat" hidden><h2>Kategori</h2><div class="katgrid" id="katGrid"></div></section>
+
+  <section id="vCart" hidden>
+    <h2>Keranjang</h2>
+    <div id="cartList"></div>
+    <div class="panel" id="cartSum" hidden>
+      <dl class="sum"><div><dt>Subtotal</dt><dd id="csSub">Rp0</dd></div><div><dt>Ongkir</dt><dd id="csOng">Rp0</dd></div><div class="tot"><dt>Total</dt><dd id="csTot">Rp0</dd></div></dl>
+      <button class="primary wide" id="btnCheckout">Checkout</button>
+    </div>
+  </section>
+
+  <section id="vOrders" hidden>
+    <h2>Pesanan saya</h2>
+    <div class="chips" id="oChips"></div>
+    <div id="oList"></div>
+  </section>
+
+  <section id="vMe" hidden>
+    <div id="meGuest">
+      <div class="panel hero"><h2>Akun Toko</h2><p class="muted">Masuk sebagai Admin atau Pembeli. Pendaftaran admin tersedia terpisah, tetapi akses admin tetap harus disetujui pemilik melalui Supabase.</p></div>
+      <div class="panel auth">
+        <div class="tabs" role="tablist"><button type="button" id="tabLogin" aria-selected="true">Masuk</button><button type="button" id="tabReg" aria-selected="false">Daftar Pembeli</button><button type="button" id="tabRegAdmin" aria-selected="false">Daftar Admin</button></div>
+        <form id="loginForm" autocomplete="on">
+          <label>Email<input id="lUser" type="email" autocomplete="email" required></label>
+          <label>Kata sandi<input id="lPass" type="password" autocomplete="current-password" required></label>
+          <p class="err" id="lErr" role="alert"></p><button type="submit" class="primary wide">Masuk</button>
+        </form>
+        <form id="regForm" autocomplete="on" hidden>
+          <label>Nama lengkap<input id="rNama" autocomplete="name" maxlength="60" required></label>
+          <label>Email<input id="rUser" type="email" autocomplete="email" required></label>
+          <label>Kata sandi<input id="rPass" type="password" autocomplete="new-password" minlength="6" placeholder="minimal 6 karakter" required></label>
+          <label>Ulangi kata sandi<input id="rPass2" type="password" autocomplete="new-password" required></label>
+          <p class="err" id="rErr" role="alert"></p><button type="submit" class="primary wide">Buat akun</button>
+        </form>
+        <form id="regAdminForm" autocomplete="on" hidden>
+          <div class="notice">Formulir ini untuk mengajukan akun pemilik/admin toko. Akun yang dibuat belum langsung memiliki hak admin. Pemilik harus menyetujui dan mengaktifkannya melalui Supabase.</div>
+          <label>Nama pemilik<input id="raNama" autocomplete="name" maxlength="60" required></label>
+          <label>Email<input id="raUser" type="email" autocomplete="email" required></label>
+          <label>Kata sandi<input id="raPass" type="password" autocomplete="new-password" minlength="6" placeholder="minimal 6 karakter" required></label>
+          <label>Ulangi kata sandi<input id="raPass2" type="password" autocomplete="new-password" required></label>
+          <p class="err" id="raErr" role="alert"></p><button type="submit" class="primary wide">Daftar akun admin</button>
+        </form>
+      </div>
+    </div>
+    <div id="meUser" hidden>
+      <div class="panel prof"><div class="avatar" id="avatar">?</div><div><b id="pNama">-</b><div class="muted" id="pEmail"></div><span class="badge" id="pRole">Pembeli</span></div></div>
+      <div class="menu">
+        <button id="mPesanan">📦 Pesanan saya</button>
+        <button id="mProfil">✏️ Ubah profil dan alamat</button>
+        <button id="mAdmin" hidden>🏪 Kelola toko</button>
+        <button id="mKeluar" class="danger">Keluar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="vAdmin" hidden>
+    <h2>Kelola toko</h2>
+    <div class="chips" id="aTabs"><button data-a="dash" aria-pressed="true">Dashboard</button><button data-a="produk" aria-pressed="false">Produk</button><button data-a="pesanan" aria-pressed="false">Pesanan</button></div>
+    <div id="aDash"><section class="stats" id="aStats"></section>
+      <div class="panels"><section class="panel"><h3>Penjualan 7 hari</h3><div id="aChart" class="chart"></div></section><section class="panel"><h3>Terlaris (30 hari)</h3><div id="aTop"></div></section></div></div>
+    <div id="aProduk" hidden>
+      <div class="rowbar"><input id="apq" type="search" placeholder="Cari produk" aria-label="Cari produk"><button class="primary" id="apTambah">Tambah produk</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Produk</th><th>Kategori</th><th class="num">Harga</th><th class="num">Stok</th><th class="num">Terjual</th><th>Status</th><th></th></tr></thead><tbody id="apRows"></tbody></table></div>
+    </div>
+    <div id="aPesanan" hidden>
+      <div class="chips" id="apoChips"></div>
+      <div id="apoList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Menu utama">
+  <button data-go="home" aria-selected="true"><i>🏠</i>Beranda</button>
+  <button data-go="kat" aria-selected="false"><i>▦</i>Kategori</button>
+  <button data-go="cart" aria-selected="false"><i>🛒</i>Keranjang<span class="cnt" id="cnt1" hidden></span></button>
+  <button data-go="orders" aria-selected="false"><i>📦</i>Pesanan</button>
+  <button data-go="me" aria-selected="false"><i>🔐</i><span id="lblMe">Login Admin</span></button>
+</nav>
+
+<dialog id="dlgDetail"><div id="dDetail"></div></dialog>
+
+<dialog id="dlgCheckout">
+  <h2>Checkout</h2>
+  <form id="formCo" method="dialog">
+    <label>Nama penerima<input id="coNama" maxlength="80" required></label>
+    <label>Nomor telepon<input id="coTelp" type="tel" maxlength="30" required></label>
+    <label>Alamat pengiriman<textarea id="coAlamat" rows="3" maxlength="300" required></textarea></label>
+    <label>Metode pembayaran<select id="coMetode"><option value="COD">Bayar di tempat (COD)</option><option value="Transfer">Transfer bank</option><option value="QRIS">QRIS</option></select></label>
+    <label>Catatan untuk penjual (opsional)<input id="coCatatan" maxlength="200"></label>
+    <dl class="sum"><div><dt>Subtotal</dt><dd id="coSub"></dd></div><div><dt>Ongkir</dt><dd id="coOng"></dd></div><div class="tot"><dt>Total</dt><dd id="coTot"></dd></div></dl>
+    <p class="err" id="coErr" role="alert"></p>
+    <div class="actions"><button type="button" id="coBatal">Batal</button><button type="submit" class="primary" id="coBuat">Buat pesanan</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgOrder"><div id="dOrder"></div></dialog>
+
+<dialog id="dlgProduk">
+  <h2 id="dpTitle">Tambah produk</h2>
+  <form id="formPr" method="dialog">
+    <label>Nama produk<input id="fNama" maxlength="100" required></label>
+    <div class="two"><label>Kategori<input id="fKat" list="katOpts" maxlength="40" required></label><label>Stok<input id="fStok" type="number" min="0" step="1" required></label></div>
+    <datalist id="katOpts"></datalist>
+    <div class="two"><label>Harga (Rp)<input id="fHarga" type="number" min="0" step="any" required></label><label>Harga coret (opsional)<input id="fCoret" type="number" min="0" step="any"></label></div>
+    <label>Upload gambar dari komputer (opsional)<input id="fGambarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+    <small class="muted">Format JPG, PNG, WEBP, atau GIF. Maksimal 5 MB. Gambar akan disimpan di Supabase Storage.</small>
+    <label>Atau URL gambar<input id="fGambar" type="url" placeholder="https://..."></label>
+    <div id="fPreview" class="image-preview" hidden></div>
+    <label>Deskripsi<textarea id="fDesk" rows="3" maxlength="1000"></textarea></label>
+    <label class="chk"><input type="checkbox" id="fAktif" checked>Produk aktif (tampil di toko)</label>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="actions"><button type="button" id="fBatal">Batal</button><button type="submit" class="primary">Simpan</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgProfil">
+  <h2>Ubah profil</h2>
+  <form id="formProf" method="dialog">
+    <label>Nama lengkap<input id="ppNama" maxlength="80" required></label>
+    <label>Nomor telepon<input id="ppTelp" type="tel" maxlength="30"></label>
+    <label>Alamat pengiriman<textarea id="ppAlamat" rows="3" maxlength="300"></textarea></label>
+    <p class="err" id="ppErr" role="alert"></p>
+    <div class="actions"><button type="button" id="ppBatal">Batal</button><button type="submit" class="primary">Simpan</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
