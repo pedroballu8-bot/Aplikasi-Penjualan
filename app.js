@@ -32,6 +32,9 @@
 
   // ===== Navigasi =====
   function go(v){
+    if (user && prof && prof.role === "admin" && v !== "admin") v = "admin";
+    if (v === "admin" && !(user && prof && prof.role === "admin")) v = "me";
+    document.body.classList.toggle("admin-mode", !!(user && prof && prof.role === "admin"));
     ["home", "kat", "cart", "orders", "me", "admin"].forEach(function(n){ $("v" + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== v; });
     var tab = v === "admin" ? "me" : v;
     document.querySelectorAll(".tabbar button").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.go === tab); });
@@ -287,8 +290,10 @@
       prof = res.data || { nama: "", telepon: "", alamat: "", role: "pembeli" };
       renderMe();
       return loadOrders().then(function(){
-        if (afterLogin === "checkout") { afterLogin = ""; go("cart"); openCheckout(); }
+        if (afterLogin === "checkout" && prof.role !== "admin") { afterLogin = ""; go("cart"); openCheckout(); }
+        else if (prof && prof.role === "admin") { go("admin"); setA("dash"); }
         else if (nav) go("me");
+        else go("home");
       });
     });
   }
@@ -313,9 +318,11 @@
     if ($("raPass").value !== $("raPass2").value) { err.textContent = "Kata sandi dan pengulangannya belum sama."; return; }
     daftarAkun($("raNama").value.trim(), $("raUser").value.trim(), $("raPass").value, err, $("regAdminForm"), true);
   });
-  $("mKeluar").addEventListener("click", function(){
+  function logoutAkun(){
     db.auth.signOut().then(function(){ user = null; prof = null; orders = []; renderMe(); renderOrders(); showTab("login"); go("home"); toast("Kamu sudah keluar"); });
-  });
+  }
+  $("mKeluar").addEventListener("click", logoutAkun);
+  $("aLogout").addEventListener("click", logoutAkun);
   $("mPesanan").addEventListener("click", function(){ go("orders"); });
   $("mProfil").addEventListener("click", function(){
     $("ppNama").value = prof.nama || ""; $("ppTelp").value = prof.telepon || ""; $("ppAlamat").value = prof.alamat || ""; $("ppErr").textContent = ""; $("dlgProfil").showModal();
@@ -333,19 +340,21 @@
   // ===== Kelola toko (admin) =====
   $("mAdmin").addEventListener("click", function(){ go("admin"); setA("dash"); });
   function setA(t){
+    if (!(user && prof && prof.role === "admin")) { go("me"); return; }
     aTab = t;
-    ["dash", "produk", "pesanan"].forEach(function(n){ $("a" + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== t; });
+    ["dash", "produk", "pesanan", "laporan"].forEach(function(n){ $("a" + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== t; });
     document.querySelectorAll("#aTabs button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.a === t); });
-    if (t === "dash") loadADash(); if (t === "produk") renderAP(); if (t === "pesanan") loadAPO();
+    if (t === "dash") loadADash(); if (t === "produk") renderAP(); if (t === "pesanan") loadAPO(); if (t === "laporan") initReport();
   }
   $("aTabs").addEventListener("click", function(e){ var b = e.target.closest("button[data-a]"); if (b) setA(b.dataset.a); });
   function loadADash(){
     var from = new Date(); from.setDate(from.getDate() - 29); from.setHours(0, 0, 0, 0);
     return db.from("toko_pesanan").select("*, toko_pesanan_item(*)").gte("created_at", from.toISOString()).then(function(res){
-      var list = (res.data || []).filter(function(o){ return o.status !== "Dibatalkan"; }), td = fmtD(new Date());
+      var all = res.data || [];
+      var list = all.filter(function(o){ return o.status === "Dikirim" || o.status === "Selesai"; }), td = fmtD(new Date());
       var hari = list.filter(function(o){ return fmtD(new Date(o.created_at)) === td; });
       var sum = function(a){ return a.reduce(function(s, o){ return s + Number(o.total); }, 0); };
-      var proses = (res.data || []).filter(function(o){ return o.status === "Menunggu Pembayaran" || o.status === "Dikemas"; }).length;
+      var proses = all.filter(function(o){ return o.status === "Menunggu Pembayaran" || o.status === "Dikemas"; }).length;
       var menipis = vis().filter(function(p){ return p.stok <= 5; }).length;
       $("aStats").innerHTML = [["Penjualan hari ini", rupiah(sum(hari))], ["Pesanan hari ini", hari.length], ["Perlu diproses", proses], ["Stok menipis", menipis]]
         .map(function(x){ return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join("");
@@ -362,6 +371,65 @@
       $("aTop").innerHTML = pairs.map(function(p){ return '<div class="hrow"><span>' + esc(p[0]) + '</span><div class="hbar"><i style="width:' + (p[1] / mx * 100) + '%"></i></div><b>' + p[1] + '</b></div>'; }).join("") || '<p class="muted">Belum ada penjualan.</p>';
     });
   }
+  // ===== Laporan penjualan =====
+  function initReport(){
+    if (!$("repFrom").value || !$("repTo").value) {
+      var to = new Date(); var from = new Date(); from.setDate(from.getDate() - 29);
+      $("repFrom").value = fmtD(from); $("repTo").value = fmtD(to);
+    }
+    loadReport();
+  }
+  $("repApply").addEventListener("click", loadReport);
+  $("repPrint").addEventListener("click", printReportPDF);
+  function printReportPDF(){
+    if (!(user && prof && prof.role === "admin")) { toast("Hanya admin yang dapat mencetak laporan."); return; }
+    if (!$ ("repFrom").value || !$ ("repTo").value || $("repFrom").value > $("repTo").value) {
+      toast("Pilih periode laporan yang valid terlebih dahulu."); return;
+    }
+    var fromText = new Date($("repFrom").value + "T00:00:00").toLocaleDateString("id-ID", {day:"2-digit", month:"long", year:"numeric"});
+    var toText = new Date($("repTo").value + "T00:00:00").toLocaleDateString("id-ID", {day:"2-digit", month:"long", year:"numeric"});
+    var popup = window.open("", "_blank");
+    if (!popup) { toast("Izinkan pop-up browser untuk mencetak PDF."); return; }
+    var content = $("aLaporan").cloneNode(true);
+    content.querySelectorAll("button, input, .report-note, #repErr").forEach(function(el){ el.remove(); });
+    var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laporan Penjualan</title>' +
+      '<style>body{font:13px Arial,sans-serif;color:#172033;margin:28px}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:22px 0 9px}.meta{color:#555;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}.stat,.panel{border:1px solid #ddd;border-radius:7px;padding:11px;break-inside:avoid}.stat b{display:block;font-size:17px;margin-bottom:5px}.stat span{color:#555}.panels{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hrow{display:grid;grid-template-columns:130px 1fr 65px;gap:8px;align-items:center;padding:6px 0}.hbar{height:8px;background:#eee}.hbar i{display:block;height:8px;background:#375ca8}.report-day{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}.table-scroll{overflow:visible}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ddd}th{background:#f1f3f6}.num{text-align:right}.print-foot{margin-top:24px;color:#777;font-size:10px}@page{size:A4;margin:14mm}@media print{body{margin:0}.panel,.stat{break-inside:avoid}}</style></head><body>' +
+      '<h1>Laporan Penjualan Toko</h1><div class="meta">Periode: ' + fromText + ' – ' + toText + '<br>Dicetak: ' + new Date().toLocaleString("id-ID") + '</div>' +
+      content.innerHTML + '<div class="print-foot">Laporan dibuat dari sistem toko online.</div><script>window.onload=function(){window.print();};<\/script></body></html>';
+    popup.document.open(); popup.document.write(html); popup.document.close();
+  }
+  function loadReport(){
+    if (!(user && prof && prof.role === "admin")) return;
+    var fromVal = $("repFrom").value, toVal = $("repTo").value;
+    $("repErr").textContent = "";
+    if (!fromVal || !toVal || fromVal > toVal) { $("repErr").textContent = "Rentang tanggal tidak valid."; return; }
+    var start = new Date(fromVal + "T00:00:00");
+    var end = new Date(toVal + "T00:00:00"); end.setDate(end.getDate() + 1);
+    $("repStats").innerHTML = '<div class="panel">Memuat laporan...</div>';
+    return db.from("toko_pesanan").select("*, toko_pesanan_item(*)")
+      .gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
+      .order("created_at", { ascending: false }).then(function(res){
+        if (res.error) { $("repErr").textContent = "Gagal memuat laporan: " + res.error.message; $("repStats").innerHTML = ""; return; }
+        var all = res.data || [];
+        var sales = all.filter(function(o){ return o.status === "Dikirim" || o.status === "Selesai"; });
+        var omzet = sales.reduce(function(n,o){ return n + Number(o.total || 0); }, 0);
+        var qty = 0, top = {}, daily = {};
+        sales.forEach(function(o){
+          var day = fmtD(new Date(o.created_at)); daily[day] = (daily[day] || 0) + Number(o.total || 0);
+          (o.toko_pesanan_item || []).forEach(function(it){ qty += Number(it.qty || 0); top[it.nama] = (top[it.nama] || 0) + Number(it.qty || 0); });
+        });
+        var avg = sales.length ? omzet / sales.length : 0;
+        $("repStats").innerHTML = [["Total omzet",rupiah(omzet)],["Transaksi berhasil",sales.length],["Produk terjual",qty],["Rata-rata transaksi",rupiah(avg)]]
+          .map(function(x){ return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join("");
+        var topPairs = Object.keys(top).map(function(k){ return [k,top[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,8);
+        var topMax = Math.max.apply(null, topPairs.map(function(x){return x[1];}).concat([1]));
+        $("repTop").innerHTML = topPairs.map(function(x){ return '<div class="hrow"><span>' + esc(x[0]) + '</span><div class="hbar"><i style="width:' + (x[1]/topMax*100) + '%"></i></div><b>' + x[1] + ' pcs</b></div>'; }).join("") || '<p class="muted">Belum ada produk terjual pada periode ini.</p>';
+        var days = Object.keys(daily).sort();
+        $("repDaily").innerHTML = days.map(function(d){ return '<div class="report-day"><span>' + new Date(d + "T00:00:00").toLocaleDateString("id-ID", {day:"2-digit",month:"short",year:"numeric"}) + '</span><b>' + rupiah(daily[d]) + '</b></div>'; }).join("") || '<p class="muted">Belum ada penjualan pada periode ini.</p>';
+        $("repRows").innerHTML = sales.map(function(o){ return '<tr><td>' + esc(new Date(o.created_at).toLocaleDateString("id-ID")) + '</td><td>' + esc(o.nomor) + '</td><td>' + esc(o.nama_penerima) + '</td><td>' + esc(o.status) + '</td><td class="num">' + rupiah(o.total) + '</td></tr>'; }).join("") || '<tr><td colspan="5" class="muted">Tidak ada transaksi berhasil pada periode ini.</td></tr>';
+      });
+  }
+
   function renderAP(){
     var q = $("apq").value.trim().toLowerCase();
     $("apRows").innerHTML = produk.filter(function(p){ return !q || (p.nama + " " + p.kategori).toLowerCase().indexOf(q) >= 0; }).map(function(p){

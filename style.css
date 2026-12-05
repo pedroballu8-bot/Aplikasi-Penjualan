@@ -108,3 +108,22 @@ dialog::backdrop{background:rgba(8,16,20,.55)}
 #fGambarFile { padding: 10px; border: 1px dashed #aaa; border-radius: 10px; width: 100%; background: #fafafa; }
 
 .notice{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--ok-bg);font-size:.92rem;line-height:1.5;margin-bottom:12px}
+
+/* Mode khusus dashboard admin */
+body.admin-mode{padding-bottom:24px}
+.admin-mode .tabbar{display:none}
+.admin-mode .topin input,.admin-mode #goCart{display:none}
+.admin-mode #vAdmin>h2{font-size:1.65rem;margin:8px 0 14px}
+.admin-mode #aTabs{padding:8px 0 14px}
+.report-filter{margin:10px 0}
+.report-note{font-size:.88rem;margin:10px 0 0}
+.report-day{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.report-day:last-child{border-bottom:0}
+@media(max-width:520px){.report-filter{grid-template-columns:1fr}}
+
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.admin-head h2{margin:0}.admin-head p{margin:3px 0 0}
+@media(max-width:420px){.admin-head{align-items:flex-start}.admin-head button{padding:7px 10px}}
+
+.report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.report-actions button{flex:0 0 auto}

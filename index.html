@@ -82,8 +82,8 @@
   </section>
 
   <section id="vAdmin" hidden>
-    <h2>Kelola toko</h2>
-    <div class="chips" id="aTabs"><button data-a="dash" aria-pressed="true">Dashboard</button><button data-a="produk" aria-pressed="false">Produk</button><button data-a="pesanan" aria-pressed="false">Pesanan</button></div>
+    <div class="admin-head"><div><h2>Dashboard Admin</h2><p class="muted">Kelola produk, pesanan, dan pantau penjualan toko.</p></div><button type="button" id="aLogout" class="danger">Keluar</button></div>
+    <div class="chips" id="aTabs"><button data-a="dash" aria-pressed="true">Ringkasan</button><button data-a="produk" aria-pressed="false">Kelola Produk</button><button data-a="pesanan" aria-pressed="false">Pesanan</button><button data-a="laporan" aria-pressed="false">Laporan Penjualan</button></div>
     <div id="aDash"><section class="stats" id="aStats"></section>
       <div class="panels"><section class="panel"><h3>Penjualan 7 hari</h3><div id="aChart" class="chart"></div></section><section class="panel"><h3>Terlaris (30 hari)</h3><div id="aTop"></div></section></div></div>
     <div id="aProduk" hidden>
@@ -93,6 +93,24 @@
     <div id="aPesanan" hidden>
       <div class="chips" id="apoChips"></div>
       <div id="apoList"></div>
+    </div>
+    <div id="aLaporan" hidden>
+      <section class="panel">
+        <h3>Periode laporan</h3>
+        <div class="two report-filter">
+          <label>Dari tanggal<input type="date" id="repFrom"></label>
+          <label>Sampai tanggal<input type="date" id="repTo"></label>
+        </div>
+        <div class="rowbar report-actions"><button class="primary" id="repApply" type="button">Tampilkan laporan</button><button id="repPrint" type="button">Cetak / Simpan PDF</button></div>
+        <p class="muted report-note">Omzet dihitung dari pesanan berstatus Dikirim atau Selesai. Pesanan dibatalkan dan belum diproses tidak dihitung sebagai penjualan.</p>
+        <p class="err" id="repErr" role="alert"></p>
+      </section>
+      <section class="stats" id="repStats"></section>
+      <div class="panels">
+        <section class="panel"><h3>Produk terlaris</h3><div id="repTop"></div></section>
+        <section class="panel"><h3>Penjualan per hari</h3><div id="repDaily"></div></section>
+      </div>
+      <section class="panel"><h3>Rincian transaksi</h3><div class="table-scroll"><table><thead><tr><th>Tanggal</th><th>Nomor pesanan</th><th>Penerima</th><th>Status</th><th class="num">Total</th></tr></thead><tbody id="repRows"></tbody></table></div></section>
     </div>
   </section>
 </main>

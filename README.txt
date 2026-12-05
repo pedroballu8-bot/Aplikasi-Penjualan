@@ -20,10 +20,11 @@ Pembeli (tanpa login pun bisa belanja)
   dan mengonfirmasi pesanan diterima.
 - Pembayaran: COD, Transfer bank, atau QRIS (instruksi dari config.js).
 
-Admin (login melalui menu bawah Login Admin, memakai email dan kata sandi akun yang sama seperti pendaftaran. Tab Daftar Admin hanya mengajukan/membuat akun; tidak memberikan hak admin otomatis. Pemilik harus menyetujui akun dan mengubah role di Supabase. Setelah role menjadi admin, keluar dan masuk kembali, lalu buka Akun > Kelola toko)
-- Dashboard: penjualan hari ini, grafik 7 hari, produk terlaris, stok menipis.
-- Produk: tambah, ubah, hapus, URL gambar, harga coret, stok, aktif/nonaktif.
-- Pesanan: konfirmasi pembayaran, kirim, tandai selesai, batalkan.
+Admin (setelah role admin diaktifkan pemilik melalui Supabase, login dengan email dan kata sandi akun yang sama. Admin langsung diarahkan ke Dashboard Admin dan tidak melihat navigasi pembeli. Tersedia tombol Keluar di dashboard.)
+- Ringkasan: omzet pesanan berstatus Dikirim/Selesai hari ini, pesanan yang perlu diproses, grafik 7 hari, produk terlaris, stok menipis.
+- Kelola Produk: tambah, ubah, hapus, URL gambar atau unggah gambar, harga coret, stok, aktif/nonaktif.
+- Pesanan: lihat semua pesanan, konfirmasi pembayaran, kirim, tandai selesai, batalkan.
+- Laporan Penjualan: filter tanggal, total omzet, jumlah transaksi berhasil, jumlah produk terjual, rata-rata transaksi, produk terlaris, penjualan harian, dan rincian transaksi. Omzet laporan menghitung pesanan berstatus Dikirim atau Selesai; pesanan dibatalkan, Menunggu Pembayaran, dan Dikemas tidak dihitung sebagai penjualan berhasil.
 
 Keamanan
 - Harga, stok, dan ongkir dihitung di database saat checkout (bukan dari browser). Seluruh pesanan dibatalkan bila ada yang gagal.
