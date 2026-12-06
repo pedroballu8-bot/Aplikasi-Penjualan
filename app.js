@@ -112,8 +112,20 @@
   }
 
   // ===== Keranjang =====
-  function loadCart(){ try { cart = JSON.parse(localStorage.getItem("toko-keranjang")) || {}; } catch (e) { cart = {}; } }
-  function saveCart(){ try { localStorage.setItem("toko-keranjang", JSON.stringify(cart)); } catch (e) {} badge(); }
+  // Keranjang dipisahkan per akun agar tidak terbawa ke akun lain.
+  // Pengunjung yang belum login memakai keranjang khusus guest.
+  function cartStorageKey(){ return "toko-keranjang-" + (user && user.id ? user.id : "guest"); }
+  function loadCart(){
+    try { cart = JSON.parse(localStorage.getItem(cartStorageKey())) || {}; }
+    catch (e) { cart = {}; }
+    badge();
+    if (typeof renderCart === "function") renderCart();
+  }
+  function saveCart(){
+    try { localStorage.setItem(cartStorageKey(), JSON.stringify(cart)); }
+    catch (e) {}
+    badge();
+  }
   function badge(){
     var n = Object.keys(cart).reduce(function(s, k){ return s + cart[k]; }, 0);
     ["cnt0", "cnt1"].forEach(function(id){ $(id).textContent = n; $(id).hidden = n === 0; });
@@ -285,6 +297,8 @@
   }
   function afterAuth(u, nav){
     user = u;
+    // Pindah ke ruang keranjang milik akun yang baru masuk (akun baru dimulai kosong).
+    loadCart();
     return db.rpc("toko_profil_saya").then(function(res){
       if (res.error) toast("Profil belum siap. Sudah menjalankan schema.sql?");
       prof = res.data || { nama: "", telepon: "", alamat: "", role: "pembeli" };
@@ -319,7 +333,12 @@
     daftarAkun($("raNama").value.trim(), $("raUser").value.trim(), $("raPass").value, err, $("regAdminForm"), true);
   });
   function logoutAkun(){
-    db.auth.signOut().then(function(){ user = null; prof = null; orders = []; renderMe(); renderOrders(); showTab("login"); go("home"); toast("Kamu sudah keluar"); });
+    db.auth.signOut().then(function(){
+      user = null; prof = null; orders = [];
+      // Setelah logout, tampilkan keranjang guest, bukan keranjang akun sebelumnya.
+      loadCart(); renderMe(); renderOrders(); showTab("login"); go("home");
+      toast("Kamu sudah keluar");
+    });
   }
   $("mKeluar").addEventListener("click", logoutAkun);
   $("aLogout").addEventListener("click", logoutAkun);
